@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSF Koduvally Donation Receipt</title>
+<meta name="claude:search" content="A donation receipt maker for SSF Koduvally Division. Enter the donor, amount and purpose, preview the receipt and save it as an image.">
+<link href="https://fonts.googleapis.com/css2?family=Corben:wght@700&family=Poppins:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#eef2f0;--fg:#14251e;--card:#fff;--line:#b9c8c0;--accent:#0b6b45;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1713;--fg:#e6efea;--card:#18241e;--line:#34473e;--accent:#3fae7e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1713;--fg:#e6efea;--card:#18241e;--line:#34473e;--accent:#3fae7e}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}h1{font-size:1.25rem}
+label{display:block;margin:10px 0;font-size:.9rem}
+input,select{width:100%;margin-top:4px;padding:10px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px}
+canvas{width:100%;height:auto;margin-top:12px;border:1px solid var(--line)}
+button{width:100%;margin-top:12px;padding:13px;font:600 1rem system-ui,sans-serif;border:0;border-radius:6px;background:var(--accent);color:#fff}
+</style></head><body><main>
+<h1>Donation receipt</h1>
+<label>Receipt no.<input id="no" value="001"></label>
+<label>Date<input id="date" type="date"></label>
+<label>Received from<input id="name"></label>
+<label>Place / phone<input id="place"></label>
+<label>Amount (₹)<input id="amt" type="number" min="1" step="1" inputmode="numeric"></label>
+<label>Towards<input id="for" value="Donation"></label>
+<label>Payment mode<select id="mode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option></select></label>
+<label>Secretary signature (stays on this phone only)<input id="sg" type="file" accept="image/png"></label>
+<canvas id="c" width="800" height="750" aria-label="Receipt preview"></canvas>
+<button id="save" hidden>Save receipt image</button>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const $=i=>document.getElementById(i),x=$('c').getContext('2d');
+const d=new Date();$('date').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const O='Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' ');
+const T=',,Twenty,Thirty,Forty,Fifty,Sixty,Seventy,Eighty,Ninety'.split(',');
+function words(n){if(n<20)return O[n];if(n<100)return T[n/10|0]+(n%10?' '+O[n%10]:'');
+for(const [v,w] of [[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand'],[100,'Hundred']])if(n>=v)return words(Math.floor(n/v))+' '+w+(n%v?' '+words(n%v):'')}
+function text(s,px,y,size,o={}){x.font='600 '+size+'px '+(o.f||'Poppins,sans-serif');x.fillStyle=o.c||'#14251e';x.textAlign=o.a||'left';x.fillText(s,px,y,o.w||940)}
+let sig=null;
+function setSig(u){const m=new Image();m.onload=()=>{sig=m;draw()};m.src=u}
+$('sg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{setSig(r.result);try{localStorage.setItem('sig',r.result)}catch(_){}};r.readAsDataURL(f)};
+function draw(){
+const G='#0b6b45',Y='#c9a227';
+const box=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+box(0,0,800,750,'#fff');box(0,0,800,145,G);box(0,145,800,6,Y);
+const F='"Cooper Black",Corben,serif',R=' KODUVALLY DIVISION';
+x.font='bold 46px '+F;const a=x.measureText('SSF').width;x.font='600 46px Poppins,sans-serif';const L=400-(a+x.measureText(R).width)/2;
+text('SSF',L,73,46,{c:'#fff',f:F});text(R,L+a,73,46,{c:'#fff'});
+text('Students’ Centre, Koduvally',400,115,24,{c:'#f3e3a6',a:'center'});
+box(225,168,350,46,G);text('DONATION RECEIPT',400,200,26,{c:'#fff',a:'center'});
+text('No: '+$('no').value,45,250,22,{c:G,w:350});
+text('Date: '+$('date').value.split('-').reverse().join('/'),755,250,22,{c:G,a:'right'});
+const n=Math.floor(+$('amt').value),ok=n>0&&n<1e9;
+[['Received from',$('name').value],['Place / Phone',$('place').value],['In words',ok?words(n)+' Rupees Only':''],['Towards',$('for').value],['Payment mode',$('mode').value]].forEach(([k,v],i)=>{
+const y=268+i*55;if(i%2==0)box(30,y,740,55,'#eef6f1');text(k,45,y+36,20,{c:'#557065'});text(v,265,y+36,23,{w:490})});
+box(45,575,300,72,Y);box(49,579,292,64,'#fffaf0');
+text('₹ '+(ok?n.toLocaleString('en-IN')+'/-':''),65,623,36,{c:G,w:265});
+if(sig){const k=Math.min(230/sig.width,85/sig.height);x.drawImage(sig,625-sig.width*k/2,638-sig.height*k,sig.width*k,sig.height*k)}
+box(495,640,260,2,'#14251e');text('Secretary',625,673,24,{a:'center'});
+box(0,705,800,45,G);text('Thank you for your generous support.',400,735,19,{c:'#fff',a:'center'});
+x.strokeStyle=G;x.lineWidth=8;x.strokeRect(4,4,792,742);
+}
+try{const u=localStorage.getItem('sig');if(u)setSig(u)}catch(_){}
+document.querySelector('main').addEventListener('input',draw);draw();
+Promise.all([document.fonts.load('700 46px Corben'),document.fonts.load('600 24px Poppins')]).then(draw,()=>{});
+$('save').hidden=false;
+$('save').onclick=()=>{if(!$('name').value.trim()||!(+$('amt').value>=1&&+$('amt').value<1e9)){$('msg').textContent='Enter the donor’s name and a valid amount.';return}
+$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='receipt-'+($('no').value.replace(/\W/g,'')||'ssf')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('msg').textContent='Check your Downloads folder.'})};
+</script></body></html>
